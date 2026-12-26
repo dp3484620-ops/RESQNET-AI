@@ -1,0 +1,612 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>RESQNET AI | Rider / Driver Mode</title>
+
+    <!-- Main Project CSS -->
+    <link rel="stylesheet" href="/static/style.css">
+
+    <!-- Leaflet Map CSS -->
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    >
+
+    <style>
+
+        body {
+            margin: 0;
+            background: #f4f7fb;
+            font-family: Arial, sans-serif;
+            color: #1e293b;
+        }
+
+        .rider-header {
+            background: #102a43;
+            color: white;
+            padding: 22px;
+            text-align: center;
+        }
+
+        .rider-header h1 {
+            margin: 0;
+            font-size: 28px;
+        }
+
+        .rider-header p {
+            margin-bottom: 0;
+            color: #dbeafe;
+        }
+
+        .rider-container {
+            width: 90%;
+            max-width: 1000px;
+            margin: 30px auto;
+        }
+
+        .rider-card {
+            background: white;
+            padding: 25px;
+            margin-bottom: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.07);
+        }
+
+        .rider-card h2 {
+            margin-top: 0;
+            color: #102a43;
+        }
+
+        .rider-card p {
+            line-height: 1.6;
+        }
+
+        .rider-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .form-group label {
+            font-weight: bold;
+        }
+
+        .form-group input,
+        .form-group select {
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 15px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .rider-button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: bold;
+            margin: 5px 5px 5px 0;
+        }
+
+        .primary-button {
+            background: #1769aa;
+            color: white;
+        }
+
+        .success-button {
+            background: #15803d;
+            color: white;
+        }
+
+        .danger-button {
+            background: #dc2626;
+            color: white;
+        }
+
+        .secondary-button {
+            background: #475569;
+            color: white;
+        }
+
+        .rider-button:hover {
+            opacity: 0.88;
+        }
+
+        .status-panel {
+            background: #eff6ff;
+            border-left: 5px solid #2563eb;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+
+        #riderMap {
+            height: 350px;
+            width: 100%;
+            border-radius: 10px;
+            margin-top: 15px;
+            z-index: 1;
+        }
+
+        #safetyPrompt button {
+            padding: 12px 18px;
+            margin: 7px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        #imOkButton {
+            background: #15803d;
+            color: white;
+        }
+
+        #needHelpButton {
+            background: #dc2626;
+            color: white;
+        }
+
+        .rider-footer {
+            background: #102a43;
+            color: white;
+            padding: 18px;
+            text-align: center;
+            margin-top: 40px;
+        }
+
+        .notice {
+            background: #fff7ed;
+            border-left: 5px solid #f97316;
+            padding: 13px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 650px) {
+
+            .rider-form {
+                grid-template-columns: 1fr;
+            }
+
+            .rider-container {
+                width: 94%;
+            }
+
+            .rider-card {
+                padding: 18px;
+            }
+
+            #riderMap {
+                height: 300px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+    <!-- ========================================= -->
+    <!-- HEADER -->
+    <!-- ========================================= -->
+
+    <header class="rider-header">
+
+        <h1>RESQNET AI</h1>
+
+        <p>Rider / Driver Safety Mode</p>
+
+    </header>
+
+
+
+    <main class="rider-container">
+
+
+        <!-- ========================================= -->
+        <!-- INTRODUCTION -->
+        <!-- ========================================= -->
+
+        <section class="rider-card">
+
+            <h2>Welcome to Rider / Driver Mode</h2>
+
+            <p>
+                RESQNET AI helps riders and drivers monitor their
+                journeys, share their location and report possible
+                emergencies.
+            </p>
+
+            <p class="notice">
+                Smart Guard is an experimental prototype.
+                It cannot confirm that an accident has occurred
+                or guarantee emergency assistance.
+            </p>
+
+        </section>
+
+
+
+        <!-- ========================================= -->
+        <!-- VEHICLE INFORMATION -->
+        <!-- ========================================= -->
+
+        <section class="rider-card">
+
+            <h2>Vehicle Information</h2>
+
+            <p>
+                Enter your vehicle and emergency contact details.
+            </p>
+
+
+            <form id="vehicleForm" class="rider-form">
+
+
+                <div class="form-group">
+
+                    <label for="vehicleType">
+                        Vehicle Type
+                    </label>
+
+                    <select id="vehicleType" required>
+
+                        <option value="">
+                            Select Vehicle
+                        </option>
+
+                        <option value="Motorcycle">
+                            Motorcycle
+                        </option>
+
+                        <option value="Scooter">
+                            Scooter
+                        </option>
+
+                        <option value="Car">
+                            Car
+                        </option>
+
+                        <option value="SUV">
+                            SUV
+                        </option>
+
+                        <option value="Bus">
+                            Bus
+                        </option>
+
+                        <option value="Truck">
+                            Truck
+                        </option>
+
+                        <option value="Lorry">
+                            Lorry
+                        </option>
+
+                        <option value="Trailer">
+                            Trailer
+                        </option>
+
+                        <option value="Auto Rickshaw">
+                            Auto Rickshaw
+                        </option>
+
+                        <option value="E-Rickshaw">
+                            E-Rickshaw
+                        </option>
+
+                        <option value="Van">
+                            Van
+                        </option>
+
+                        <option value="Ambulance">
+                            Ambulance
+                        </option>
+
+                        <option value="Other">
+                            Other
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+
+                <div class="form-group">
+
+                    <label for="vehicleNumber">
+                        Vehicle Registration Number
+                    </label>
+
+                    <input
+                        type="text"
+                        id="vehicleNumber"
+                        placeholder="Example: DL01AB1234"
+                    >
+
+                </div>
+
+
+
+                <div class="form-group full-width">
+
+                    <label for="emergencyPhone">
+                        Emergency Contact Phone
+                    </label>
+
+                    <input
+                        type="tel"
+                        id="emergencyPhone"
+                        placeholder="Enter emergency contact number"
+                    >
+
+                </div>
+
+
+
+                <div class="full-width">
+
+                    <button
+                        type="submit"
+                        class="rider-button primary-button"
+                    >
+                        Save Vehicle Information
+                    </button>
+
+                </div>
+
+
+            </form>
+
+        </section>
+
+
+
+        <!-- ========================================= -->
+        <!-- GPS LOCATION -->
+        <!-- ========================================= -->
+
+        <section class="rider-card">
+
+            <h2>GPS Location</h2>
+
+            <p>
+                Allow location access to obtain your current
+                phone location.
+            </p>
+
+
+            <button
+                type="button"
+                id="locationButton"
+                class="rider-button primary-button"
+            >
+                Get My Current Location
+            </button>
+
+
+            <div class="status-panel">
+
+                <strong>Location Status:</strong>
+
+                <p id="locationStatus">
+                    Waiting for GPS permission...
+                </p>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- ========================================= -->
+        <!-- LIVE MAP -->
+        <!-- ========================================= -->
+
+        <section class="rider-card">
+
+            <h2>Your Current Location on Map</h2>
+
+            <p>
+                Your current location will be displayed on
+                the map when GPS permission is available.
+            </p>
+
+
+            <div id="riderMap"></div>
+
+
+            <p id="mapLocationStatus">
+                Waiting for GPS location...
+            </p>
+
+        </section>
+
+
+
+        <!-- ========================================= -->
+        <!-- SMART GUARD -->
+        <!-- ========================================= -->
+
+        <section class="rider-card">
+
+            <h2>Smart Guard</h2>
+
+            <p>
+                Smart Guard monitors location updates during
+                an active trip and checks for unusual vehicle stops.
+            </p>
+
+
+            <div class="status-panel">
+
+                <strong>Trip Status:</strong>
+
+                <p id="tripStatus">
+                    Ready. Enter your vehicle information
+                    and start your trip.
+                </p>
+
+            </div>
+
+
+            <button
+                type="button"
+                id="startTripButton"
+                class="rider-button success-button"
+            >
+                Start Trip
+            </button>
+
+
+            <button
+                type="button"
+                id="endTripButton"
+                class="rider-button secondary-button"
+            >
+                End Trip
+            </button>
+
+        </section>
+
+
+
+        <!-- ========================================= -->
+        <!-- MANUAL SOS -->
+        <!-- ========================================= -->
+
+        <section class="rider-card">
+
+            <h2>Emergency SOS</h2>
+
+            <p>
+                Use this button to create an emergency incident
+                report if you need help.
+            </p>
+
+
+            <button
+                type="button"
+                id="sosButton"
+                class="rider-button danger-button"
+            >
+                SEND SOS
+            </button>
+
+
+            <div class="status-panel">
+
+                <strong>SOS Status:</strong>
+
+                <p id="sosStatus">
+                    No SOS request submitted.
+                </p>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- ========================================= -->
+        <!-- SAFETY INFORMATION -->
+        <!-- ========================================= -->
+
+        <section class="rider-card">
+
+            <h2>Important Safety Information</h2>
+
+            <ul>
+
+                <li>
+                    Keep your phone charged during your journey.
+                </li>
+
+                <li>
+                    Allow location permission while using Smart Guard.
+                </li>
+
+                <li>
+                    Smart Guard works only while the trip is active.
+                </li>
+
+                <li>
+                    GPS accuracy may vary depending on your surroundings.
+                </li>
+
+                <li>
+                    A suspicious stop does not necessarily mean an accident.
+                </li>
+
+                <li>
+                    In a real emergency in India, contact emergency services
+                    through 112. Do not rely on this prototype for dispatch.
+                </li>
+
+            </ul>
+
+        </section>
+
+
+    </main>
+
+
+
+    <!-- ========================================= -->
+    <!-- FOOTER -->
+    <!-- ========================================= -->
+
+    <footer class="rider-footer">
+
+        <p>
+            RESQNET AI | Smart Road Emergency Response Network
+        </p>
+
+        <p>
+            Prototype under development
+        </p>
+
+    </footer>
+
+
+
+    <!-- ========================================= -->
+    <!-- JAVASCRIPT FILES -->
+    <!-- ========================================= -->
+
+    <!-- Leaflet Map Library -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Rider Application JavaScript -->
+    <script src="/static/rider.js"></script>
+
+
+</body>
+
+</html>

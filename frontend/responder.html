@@ -1,0 +1,348 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>RESQNET AI - Emergency Responder</title>
+
+    <link rel="stylesheet" href="/static/style.css">
+
+    <!-- Leaflet Map CSS -->
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    >
+
+    <style>
+        .responder-container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        .dashboard-heading {
+            background: #12345a;
+            color: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        .dashboard-heading h2 {
+            margin-bottom: 8px;
+        }
+
+        .demo-warning {
+            background: #fff3cd;
+            color: #664d03;
+            border: 1px solid #ffecb5;
+            padding: 13px;
+            border-radius: 7px;
+            margin-bottom: 20px;
+        }
+
+        .dashboard-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .dashboard-card {
+            background: white;
+            padding: 20px;
+            border-radius: 9px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.07);
+        }
+
+        .dashboard-card h3 {
+            color: #555;
+            font-size: 15px;
+            margin-bottom: 10px;
+        }
+
+        .dashboard-card .number {
+            color: #12345a;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .panel {
+            background: white;
+            padding: 22px;
+            border-radius: 10px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.07);
+            margin-bottom: 25px;
+        }
+
+        .panel h3 {
+            color: #12345a;
+            margin-bottom: 15px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 700px;
+        }
+
+        th, td {
+            padding: 13px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #edf2f7;
+            color: #12345a;
+        }
+
+        .status-label {
+            padding: 5px 9px;
+            border-radius: 5px;
+            background: #e7eff8;
+            color: #12345a;
+            font-size: 12px;
+        }
+
+        .action-button {
+            background: #12345a;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .action-button:hover {
+            background: #1d4f80;
+        }
+
+        #responderMap {
+            width: 100%;
+            height: 420px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+        }
+
+        #responderStatus {
+            margin-top: 15px;
+            font-weight: bold;
+            color: #12345a;
+        }
+
+        .refresh-button {
+            background: #e7eff8;
+            color: #12345a;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .empty-message {
+            color: #666;
+            padding: 15px 0;
+        }
+
+        @media (max-width: 600px) {
+            .responder-container {
+                padding: 12px;
+            }
+
+            .dashboard-heading {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>RESQNET AI</h1>
+        <p>Emergency Responder Dashboard</p>
+    </header>
+
+    <main class="responder-container">
+
+        <!-- Dashboard Heading -->
+
+        <section class="dashboard-heading">
+
+            <h2>Emergency Response Centre</h2>
+
+            <p>
+                Monitor accident reports and coordinate emergency response.
+            </p>
+
+        </section>
+
+
+        <!-- Demo Warning -->
+
+        <div class="demo-warning">
+
+            <strong>Prototype Access Notice:</strong>
+
+            This is a demonstration dashboard. Real responder authentication,
+            permissions and emergency dispatch integrations are not yet active.
+
+        </div>
+
+
+        <!-- Dashboard Statistics -->
+
+        <section class="dashboard-cards">
+
+            <div class="dashboard-card">
+
+                <h3>Total Incidents</h3>
+
+                <div class="number" id="totalIncidents">
+                    0
+                </div>
+
+            </div>
+
+
+            <div class="dashboard-card">
+
+                <h3>Reported</h3>
+
+                <div class="number" id="reportedIncidents">
+                    0
+                </div>
+
+            </div>
+
+
+            <div class="dashboard-card">
+
+                <h3>Under Review</h3>
+
+                <div class="number" id="reviewIncidents">
+                    0
+                </div>
+
+            </div>
+
+
+            <div class="dashboard-card">
+
+                <h3>Resolved</h3>
+
+                <div class="number" id="resolvedIncidents">
+                    0
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- Incident List -->
+
+        <section class="panel">
+
+            <h3>Accident Reports</h3>
+
+            <button
+                type="button"
+                class="refresh-button"
+                id="refreshIncidents"
+            >
+                Refresh Incidents
+            </button>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+                            <th>Incident Code</th>
+                            <th>Reporter Mode</th>
+                            <th>Vehicle</th>
+                            <th>Status</th>
+                            <th>Reported At</th>
+                            <th>Action</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="incidentTableBody">
+
+                        <tr>
+                            <td colspan="6">
+                                Loading incident reports...
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div id="responderStatus"></div>
+
+        </section>
+
+
+        <!-- Incident Map -->
+
+        <section class="panel">
+
+            <h3>Accident Location Map</h3>
+
+            <p>
+                Reported incidents with available accident coordinates
+                will appear on this map.
+            </p>
+
+            <div id="responderMap"></div>
+
+        </section>
+
+
+        <!-- Incident Details -->
+
+        <section class="panel">
+
+            <h3>Selected Incident Details</h3>
+
+            <div id="selectedIncidentDetails">
+
+                <p class="empty-message">
+                    Select an incident from the table to view its details.
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- Leaflet Map JavaScript -->
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Responder JavaScript -->
+
+    <script src="/static/responder.js"></script>
+
+</body>
+
+</html>

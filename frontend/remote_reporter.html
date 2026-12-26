@@ -1,0 +1,313 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>RESQNET AI - Remote Reporter</title>
+
+    <link rel="stylesheet" href="/static/style.css">
+
+    <!-- Leaflet Map CSS -->
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    >
+
+    <style>
+        .report-container {
+            max-width: 1000px;
+            margin: 35px auto;
+            padding: 25px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        .report-container h2 {
+            margin-bottom: 10px;
+            color: #12345a;
+        }
+
+        .report-container p {
+            color: #555;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 7px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 15px;
+            box-sizing: border-box;
+        }
+
+        .form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .location-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .location-buttons button,
+        .submit-button {
+            padding: 12px 18px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: bold;
+        }
+
+        .location-buttons button {
+            background: #e7eff8;
+            color: #12345a;
+        }
+
+        .submit-button {
+            width: 100%;
+            background: #12345a;
+            color: white;
+            margin-top: 10px;
+        }
+
+        .submit-button:hover {
+            background: #1d4f80;
+        }
+
+        #remoteAccidentMap {
+            width: 100%;
+            height: 400px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border: 1px solid #ccc;
+        }
+
+        .location-status {
+            background: #f1f5f9;
+            padding: 12px;
+            border-radius: 6px;
+            margin: 12px 0;
+            overflow-wrap: anywhere;
+        }
+
+        .note {
+            font-size: 13px;
+            color: #666;
+        }
+
+        #remoteReportStatus {
+            margin-top: 15px;
+            font-weight: bold;
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>RESQNET AI</h1>
+        <p>Remote Accident Reporting</p>
+    </header>
+
+    <main class="report-container">
+
+        <h2>Report an Accident Remotely</h2>
+
+        <p>
+            Use this page if you have received information about an accident
+            but are not physically present at the accident location.
+        </p>
+
+        <form id="remoteReportForm">
+
+            <h3>1. Reporter Information</h3>
+
+            <div class="form-group">
+                <label for="remoteReporterName">Your Name</label>
+                <input
+                    type="text"
+                    id="remoteReporterName"
+                    placeholder="Enter your name"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="remoteReporterPhone">Your Phone Number</label>
+                <input
+                    type="tel"
+                    id="remoteReporterPhone"
+                    placeholder="Enter your phone number"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="informationSource">How did you receive this information?</label>
+
+                <select id="informationSource" required>
+                    <option value="">Select source</option>
+                    <option value="phone_call">Phone Call</option>
+                    <option value="message">Message</option>
+                    <option value="social_media">Social Media</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+
+            <hr>
+
+            <h3>2. Accident Information</h3>
+
+            <div class="form-group">
+                <label for="remoteAccidentType">Type of Accident</label>
+
+                <select id="remoteAccidentType" required>
+                    <option value="">Select accident type</option>
+                    <option value="road_collision">Road Collision</option>
+                    <option value="vehicle_rollover">Vehicle Rollover</option>
+                    <option value="vehicle_pedestrian">Vehicle-Pedestrian Accident</option>
+                    <option value="vehicle_fire">Vehicle Fire</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="remoteVehicleType">Vehicle Involved</label>
+
+                <select id="remoteVehicleType">
+                    <option value="">Select vehicle</option>
+                    <option value="Motorcycle">Motorcycle</option>
+                    <option value="Scooter">Scooter</option>
+                    <option value="Car">Car</option>
+                    <option value="SUV">SUV</option>
+                    <option value="Bus">Bus</option>
+                    <option value="Truck">Truck</option>
+                    <option value="Auto Rickshaw">Auto Rickshaw</option>
+                    <option value="E-Rickshaw">E-Rickshaw</option>
+                    <option value="Van">Van</option>
+                    <option value="Ambulance">Ambulance</option>
+                    <option value="Multiple Vehicles">Multiple Vehicles</option>
+                    <option value="Unknown">Unknown</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="remoteVictimCount">Estimated Number of Victims</label>
+
+                <input
+                    type="number"
+                    id="remoteVictimCount"
+                    min="0"
+                    placeholder="Enter estimated number"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="remoteAccidentDescription">Additional Information</label>
+
+                <textarea
+                    id="remoteAccidentDescription"
+                    placeholder="Describe what you have been told about the accident..."
+                ></textarea>
+            </div>
+
+            <hr>
+
+            <h3>3. Accident Location</h3>
+
+            <p>
+                Select the actual accident location on the map.
+                Your current location is not automatically treated as the
+                accident location.
+            </p>
+
+            <div class="form-group">
+                <label for="remoteLandmark">Highway, Road or Nearby Landmark</label>
+
+                <input
+                    type="text"
+                    id="remoteLandmark"
+                    placeholder="Example: NH-44, near a petrol pump"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="remoteKilometre">Highway Kilometre Marker (if known)</label>
+
+                <input
+                    type="text"
+                    id="remoteKilometre"
+                    placeholder="Example: KM 35"
+                >
+            </div>
+
+            <div class="location-buttons">
+
+                <button type="button" id="getRemoteReporterLocation">
+                    Get My Current Location
+                </button>
+
+                <button type="button" id="useRemoteReporterLocation">
+                    Use My Location on Accident Map
+                </button>
+
+            </div>
+
+            <div class="location-status" id="remoteReporterLocationStatus">
+                Your current location has not been captured.
+            </div>
+
+            <p class="note">
+                Click anywhere on the map to select the accident location.
+                You can also drag the selected marker to correct it.
+            </p>
+
+            <div id="remoteAccidentMap"></div>
+
+            <div class="location-status" id="remoteAccidentLocationStatus">
+                No accident location selected yet.
+            </div>
+
+            <p class="note">
+                The map initially opens around Delhi only as a starting view.
+                This does not mean the accident happened in Delhi.
+            </p>
+
+            <button type="submit" class="submit-button">
+                Submit Accident Report
+            </button>
+
+            <div id="remoteReportStatus"></div>
+
+        </form>
+
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script src="/static/remote_reporter.js"></script>
+
+</body>
+</html>

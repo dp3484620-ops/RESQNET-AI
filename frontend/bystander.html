@@ -1,0 +1,467 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Bystander Mode | RESQNET AI</title>
+
+    <link rel="stylesheet" href="/static/style.css">
+
+    <!-- LEAFLET MAP CSS -->
+
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    >
+
+    <style>
+
+        .dashboard-container {
+            max-width: 1100px;
+            margin: 45px auto;
+            padding: 0 20px;
+        }
+
+        .dashboard-heading {
+            margin-bottom: 30px;
+        }
+
+        .dashboard-heading h1 {
+            font-size: 32px;
+            color: #101827;
+        }
+
+        .dashboard-heading p {
+            color: #64748b;
+            margin-top: 8px;
+        }
+
+        .bystander-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        .bystander-panel {
+            background: white;
+            padding: 28px;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 5px 20px rgba(15, 23, 42, 0.05);
+        }
+
+        .bystander-panel h2 {
+            font-size: 21px;
+            margin-bottom: 18px;
+        }
+
+        .bystander-panel label {
+            display: block;
+            margin: 15px 0 7px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .bystander-panel input,
+        .bystander-panel select,
+        .bystander-panel textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .bystander-panel textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .bystander-action {
+            width: 100%;
+            padding: 13px;
+            margin-top: 20px;
+            border: none;
+            border-radius: 7px;
+            background: #101827;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .bystander-action:hover {
+            background: #ef4444;
+        }
+
+        .emergency-panel {
+            border-top: 4px solid #ef4444;
+        }
+
+        .map-panel {
+            grid-column: 1 / -1;
+        }
+
+        #accidentMap {
+            width: 100%;
+            height: 350px;
+            margin-top: 15px;
+            border-radius: 10px;
+            z-index: 1;
+        }
+
+        .location-note {
+            margin-top: 12px;
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 25px;
+            color: #ef4444;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        @media (max-width: 700px) {
+
+            .bystander-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .map-panel {
+                grid-column: auto;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <!-- HEADER -->
+
+    <header class="header">
+
+        <div class="logo">
+
+            <span class="logo-icon">R</span>
+
+            <div>
+                <h2>RESQNET AI</h2>
+                <p>Bystander Mode</p>
+            </div>
+
+        </div>
+
+        <div class="header-status">
+            Accident Reporting
+        </div>
+
+    </header>
+
+
+    <!-- MAIN DASHBOARD -->
+
+    <main class="dashboard-container">
+
+        <a href="/" class="back-link">
+            ← Back to Home
+        </a>
+
+
+        <div class="dashboard-heading">
+
+            <span class="section-label">
+                BYSTANDER DASHBOARD
+            </span>
+
+            <h1>Report a Road Accident</h1>
+
+            <p>
+                Help emergency responders locate an accident
+                and understand the situation.
+            </p>
+
+        </div>
+
+
+        <form id="bystanderReportForm">
+
+            <div class="bystander-grid">
+
+
+                <!-- REPORTER INFORMATION -->
+
+                <section class="bystander-panel">
+
+                    <h2>👤 Reporter Information</h2>
+
+                    <label for="reporterName">
+                        Your Name
+                    </label>
+
+                    <input
+                        type="text"
+                        id="reporterName"
+                        placeholder="Enter your name"
+                    >
+
+
+                    <label for="reporterPhone">
+                        Your Contact Number
+                    </label>
+
+                    <input
+                        type="tel"
+                        id="reporterPhone"
+                        placeholder="Enter your mobile number"
+                    >
+
+                    <button
+                        type="button"
+                        class="bystander-action"
+                        id="reporterLocationButton"
+                    >
+                        Get My Current Location
+                    </button>
+
+                    <p
+                        id="reporterLocationStatus"
+                        class="location-note"
+                    >
+                        Reporter location not selected.
+                    </p>
+
+                </section>
+
+
+                <!-- ACCIDENT DETAILS -->
+
+                <section class="bystander-panel emergency-panel">
+
+                    <h2>🚨 Accident Information</h2>
+
+                    <label for="accidentType">
+                        Accident Type
+                    </label>
+
+                    <select id="accidentType" required>
+
+                        <option value="">
+                            Select accident type
+                        </option>
+
+                        <option value="Vehicle Collision">
+                            Vehicle Collision
+                        </option>
+
+                        <option value="Two Wheeler Accident">
+                            Two Wheeler Accident
+                        </option>
+
+                        <option value="Vehicle-Pedestrian Accident">
+                            Vehicle-Pedestrian Accident
+                        </option>
+
+                        <option value="Vehicle Rollover">
+                            Vehicle Rollover
+                        </option>
+
+                        <option value="Multiple Vehicle Accident">
+                            Multiple Vehicle Accident
+                        </option>
+
+                        <option value="Other">
+                            Other
+                        </option>
+
+                    </select>
+
+
+                    <label for="vehicleInvolved">
+                        Vehicle Involved
+                    </label>
+
+                    <select id="vehicleInvolved">
+
+                        <option value="">
+                            Select vehicle
+                        </option>
+
+                        <option>Motorcycle</option>
+                        <option>Scooter</option>
+                        <option>Car</option>
+                        <option>SUV</option>
+                        <option>Bus</option>
+                        <option>Truck</option>
+                        <option>Auto Rickshaw</option>
+                        <option>E-Rickshaw</option>
+                        <option>Van</option>
+                        <option>Multiple Vehicles</option>
+                        <option>Unknown</option>
+
+                    </select>
+
+
+                    <label for="victimCount">
+                        Approximate Number of Victims
+                    </label>
+
+                    <input
+                        type="number"
+                        id="victimCount"
+                        min="0"
+                        placeholder="Enter approximate number"
+                    >
+
+
+                    <label for="victimCondition">
+                        Observed Situation
+                    </label>
+
+                    <select id="victimCondition">
+
+                        <option value="">
+                            Select observed situation
+                        </option>
+
+                        <option value="Conscious">
+                            Conscious
+                        </option>
+
+                        <option value="Unconscious or unresponsive">
+                            Unconscious or unresponsive
+                        </option>
+
+                        <option value="Visible injuries">
+                            Visible injuries
+                        </option>
+
+                        <option value="Unknown">
+                            Unknown
+                        </option>
+
+                    </select>
+
+
+                    <label for="accidentDescription">
+                        Additional Details
+                    </label>
+
+                    <textarea
+                        id="accidentDescription"
+                        placeholder="Describe what happened..."
+                    ></textarea>
+
+                </section>
+
+
+                <!-- ACCIDENT LOCATION MAP -->
+
+                <section class="bystander-panel map-panel">
+
+                    <h2>📍 Accident Location</h2>
+
+                    <p>
+                        Select the actual accident location on
+                        the map. It may be different from your
+                        current location.
+                    </p>
+
+                    <button
+                        type="button"
+                        class="bystander-action"
+                        id="accidentLocationButton"
+                    >
+                        Use My Current Location as Accident Location
+                    </button>
+
+                    <p
+                        id="accidentLocationStatus"
+                        class="location-note"
+                    >
+                        No accident location selected.
+                    </p>
+
+                    <div id="accidentMap"></div>
+
+                    <p class="location-note">
+                        You can click on the map to place or move
+                        the accident marker.
+                    </p>
+
+                </section>
+
+
+            </div>
+
+
+            <!-- SUBMIT REPORT -->
+
+            <section class="bystander-panel emergency-panel"
+                     style="margin-top:25px;">
+
+                <h2>Submit Emergency Report</h2>
+
+                <p>
+                    Please provide accurate information.
+                    If you are in immediate danger, move to safety
+                    and contact local emergency services.
+                </p>
+
+                <button
+                    type="submit"
+                    class="bystander-action"
+                    style="background:#dc2626;"
+                >
+                    Submit Accident Report
+                </button>
+
+                <p
+                    id="reportStatus"
+                    class="location-note"
+                ></p>
+
+            </section>
+
+        </form>
+
+    </main>
+
+
+    <!-- FOOTER -->
+
+    <footer class="footer">
+
+        <p>
+            © 2026 RESQNET AI | Bystander Mode
+        </p>
+
+        <p>
+            Prototype under development
+        </p>
+
+    </footer>
+
+
+    <!-- LEAFLET MAP JAVASCRIPT -->
+
+    <script
+        src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+    </script>
+
+    <script src="/static/bystander.js"></script>
+
+</body>
+
+</html>
